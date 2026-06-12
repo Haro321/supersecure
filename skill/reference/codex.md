@@ -259,6 +259,86 @@ Every pattern below has been observed in real LLM output (mine and others'). The
 
 **Rewrite** — auth + explicit origin allowlist, even on "internal" tools. Add SSO if needed.
 
+### 31. Supabase RLS off / `USING (true)`
+
+**Smell** — `create table public.<X>` migration with no `alter table ... enable row level security`, or a policy `using (true)`. Frontend code reads with the anon key.
+
+**Why wrong** — anon key now reads / writes / deletes every row. CVE-2025-48757; ~10% of audited Lovable apps shipped a wide-open table. Ban-list `no-supabase-rls-using-true`. See `reference/vibe.md` entry #1 and `reference/auth.md`.
+
+**Rewrite** — `alter table ... enable row level security; create policy "..." on ... using (auth.uid() = id);`. Service-level reads go server-side with the service-role key, gated on explicit per-request authorization.
+
+### 32. Supabase `service_role` key shipped to the client
+
+**Smell** — `createClient(URL, SUPABASE_SERVICE_ROLE_KEY)` in any path the bundler ships, or `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY` / `VITE_SUPABASE_SERVICE_KEY`.
+
+**Why wrong** — service-role bypasses RLS. The key in scope must be the anon key in client code. Ban-list `no-supabase-service-role-in-client`. See `reference/vibe.md` entry #3, `reference/secrets.md`.
+
+**Rewrite** — anon key on the client; service-role only on server routes, behind an authorization gate.
+
+### 33. Frontend-only auth — "hiding the button is access control"
+
+**Smell** — admin button rendered behind `user.role === 'admin'`; `/api/admin/*` has no server-side role check.
+
+**Why wrong** — UI hide is UX, not security. Every server route returning or mutating data must check identity + authorization independently. See `reference/vibe.md` entry #4, `reference/auth.md`.
+
+**Rewrite** — global `requireAuth` middleware that fails closed; per-route `requireRole(...)` for privileged endpoints. Document any public route explicitly.
+
+### 34. IDOR — sequential IDs, no ownership clause
+
+**Smell** — `SELECT * FROM invoices WHERE id = $1` (or ORM equivalent) without `AND user_id = $2`. Sequential integer IDs in URLs.
+
+**Why wrong** — anyone increments the ID and reads someone else's row. Lovable's own API leaked every project for 48 days via this exact pattern. See `reference/vibe.md` entry #6, `reference/api.md` (BOLA).
+
+**Rewrite** — every resource lookup includes the caller's identity in the WHERE clause: `prisma.invoice.findFirst({ where: { id, userId: session.user.id } })`.
+
+### 35. Firebase rules `allow read, write: if true`
+
+**Smell** — `firestore.rules` or `storage.rules` containing `allow read, write: if true;`. The Firebase Console's "test mode" default.
+
+**Why wrong** — every visitor reads and writes every document. The Tea app breach (72K images, 13K govt IDs) was this rule. Ban-list `no-firebase-rule-allow-all`. See `reference/vibe.md` entry #7.
+
+**Rewrite** — explicit rule per collection, gated on `request.auth.uid`. Default deny.
+
+### 36. Plaintext-password compare or store
+
+**Smell** — `if (user.password === req.body.password)`, `INSERT INTO users (..., password) VALUES (..., $rawInput)`, or a client-side equality check on a literal password string.
+
+**Why wrong** — every database leak is a credential-stuffing kit. Use a real password hash. Ban-list `no-plaintext-password-compare`. See `reference/vibe.md` entry #12, `reference/auth.md` (passwords).
+
+**Rewrite** — argon2id (preferred), bcrypt cost ≥12, or scrypt for the hash; constant-time verify; never log, transmit, or store the raw password.
+
+### 37. JWT stored in `localStorage`
+
+**Smell** — `localStorage.setItem('token', jwt)` (or `'auth_token'`, `'access_token'`, `'jwt'`, …).
+
+**Why wrong** — any XSS on the page reads `localStorage` and exfiltrates the token. Long-lived JWTs (30-day expiry) make this a permanent compromise. Ban-list `no-jwt-in-localstorage`. See `reference/vibe.md` entry #13, `reference/jwt.md`.
+
+**Rewrite** — httpOnly Secure SameSite=Strict cookie for the refresh token; short access token (≤15 min) kept in memory only. Refresh on demand.
+
+### 38. Missing webhook signature verification
+
+**Smell** — `app.post('/webhooks/stripe', (req, res) => { /* trust req.body */ })` with no `stripe.webhooks.constructEvent(...)`.
+
+**Why wrong** — anyone posts a forged event and flips subscription state, role, or any side effect the handler triggers. See `reference/vibe.md` entry #14, `reference/api.md`.
+
+**Rewrite** — verify the signature on the *raw* body before parsing JSON. Reject mismatches with no diagnostic detail.
+
+### 39. Slopsquatting — hallucinated package imports
+
+**Smell** — an `import` for a package that "sounds right" but isn't on the registry. Common shapes: stripped-vowel typos, dashes-vs-underscores swaps, missing `@scope/`, version embedded in the name.
+
+**Why wrong** — USENIX 2025 measured 19.7% of AI-suggested package names as hallucinated. Attackers register the hallucinated name and ship malware. The `huggingface-cli` proof-of-concept already saw 30K+ downloads. See `reference/vibe.md` entry #17, `reference/deps.md`.
+
+**Rewrite** — before installing any AI-suggested package, verify it exists on the real registry; check download count, first-publish date, and maintainer reputation. Pin versions; require lockfile signatures (`npm audit signatures`, `pip install --require-hashes`).
+
+### 40. Inverted auth guard — `if (!user) grantAccess()`
+
+**Smell** — guards that fail open on missing identity. `if (!user) return next();`, `if (!session) { req.user = adminUser; }`, `if (!apiKey) allow = true;`.
+
+**Why wrong** — the demo flow never hits the negative case; the negative case is "no auth header at all" which is exactly the attacker's case. Documented in Lovable apps exposing 18K user accounts. See `reference/vibe.md` entry #20, `reference/auth.md`.
+
+**Rewrite** — every auth guard is positive. `if (!user) return res.status(401)`. Public routes are an explicit allowlist (`if (PUBLIC_ROUTES.includes(req.path)) return next();`), never an absence-of-check.
+
 ## How to fix
 
 When you spot any of these in code you're about to ship:
@@ -276,6 +356,8 @@ Each catalog entry has a corresponding ban-list severity. As a rule:
 - Items 1–2, 12, 14–18, 20, 22, 24–26 — **P0/P1** (RCE, key/data exposure, auth bypass).
 - Items 3–11, 19, 21, 23 — **P1/P2** (predictable secrets, hardening bypasses).
 - Items 27–30 — context-dependent; production exposure flips them to **P0/P1**.
+- Items 31–38 (vibe-coded reflexes) — **P0** by default (RLS off, frontend-only auth, IDOR, Firebase open rules, plaintext pw, service-role in client, missing webhook sig, JWT in localStorage). See `reference/vibe.md` for the curated ranking.
+- Items 39–40 — **P1/P2** (supply chain via hallucinated import; inverted-guard auth bypass).
 
 Catalog patterns observed in code **shipped to prod** are real findings, not theoretical. Track them; rewrite them.
 

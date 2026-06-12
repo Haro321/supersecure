@@ -5,64 +5,89 @@
       "reference": "reference/init.md",
       "category": "entry",
       "blurb": "First-run setup: detect stack, scaffold .supersecure/ (threat model + authorized-targets), recommend next command.",
-      "aliases": ["setup", "bootstrap"]
+      "aliases": [
+        "setup",
+        "bootstrap"
+      ]
     },
     "audit": {
       "reference": "reference/audit.md",
       "category": "entry",
-      "blurb": "Full scored audit of the project: 5 dimensions × 0–4 rubric, findings tagged P0/P1/P2/P3.",
-      "aliases": ["full-audit", "scan"],
+      "blurb": "Full scored audit of the project: 5 dimensions \u00d7 0\u20134 rubric, findings tagged P0/P1/P2/P3.",
+      "aliases": [
+        "full-audit",
+        "scan"
+      ],
       "script": "scripts/context.mjs"
     },
     "review": {
       "reference": "reference/review.md",
       "category": "entry",
       "blurb": "Lighter targeted review of a single file or the current diff. Cheaper than audit; same severity vocabulary.",
-      "aliases": ["check"]
+      "aliases": [
+        "check"
+      ]
     },
     "harden": {
       "reference": "reference/harden.md",
       "category": "entry",
       "blurb": "Apply the hardening playbook to a given finding or surface; stack-specific snippets.",
-      "aliases": ["fix-it", "remediate"]
+      "aliases": [
+        "fix-it",
+        "remediate"
+      ]
     },
     "triage": {
       "reference": "reference/triage.md",
       "category": "entry",
-      "blurb": "Reported-vuln triage: severity → blast radius → containment plan. Use when a report comes in.",
-      "aliases": ["report"]
+      "blurb": "Reported-vuln triage: severity \u2192 blast radius \u2192 containment plan. Use when a report comes in.",
+      "aliases": [
+        "report"
+      ]
     },
     "threat-model": {
       "reference": "reference/threat-model.md",
       "category": "entry",
       "blurb": "STRIDE walkthrough + trust boundaries + DFD. Run before code on new features.",
-      "aliases": ["stride", "design-review"]
+      "aliases": [
+        "stride",
+        "design-review"
+      ]
     },
     "incident": {
       "reference": "reference/incident.md",
       "category": "entry",
       "blurb": "Live-incident response: containment, eradication, recovery, comms. Forensics hints included.",
-      "aliases": ["ir", "breach"]
+      "aliases": [
+        "ir",
+        "breach"
+      ]
     },
     "probe": {
       "reference": "reference/probe.md",
       "category": "entry",
       "blurb": "Passive live probe of a deployed URL (headers/CSP/CORS/cookies/TLS). FILE-GATED authorization required.",
-      "aliases": ["scan-url"],
+      "aliases": [
+        "scan-url"
+      ],
       "script": "scripts/probe-auth.mjs"
     },
     "headers": {
       "reference": "reference/headers.md",
       "category": "network",
       "blurb": "HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy.",
-      "aliases": ["security-headers"],
+      "aliases": [
+        "security-headers"
+      ],
       "script": "scripts/headers-check.mjs"
     },
     "csp": {
       "reference": "reference/csp.md",
       "category": "network",
       "blurb": "Content-Security-Policy: nonce, strict-dynamic, unsafe-inline traps, report-uri.",
-      "aliases": ["content-security-policy"],
+      "aliases": [
+        "content-security-policy"
+      ],
       "script": "scripts/csp-eval.mjs"
     },
     "cors": {
@@ -83,112 +108,167 @@
       "reference": "reference/tls.md",
       "category": "network",
       "blurb": "TLS version, cipher suites, HSTS preload, outbound certificate verification.",
-      "aliases": ["ssl"]
+      "aliases": [
+        "ssl"
+      ]
     },
     "auth": {
       "reference": "reference/auth.md",
       "category": "auth",
       "blurb": "Passwords, sessions, authorization (RBAC/ABAC), IDOR, MFA. Folded sections inside.",
-      "aliases": ["authentication", "session", "authz", "mfa", "idor"]
+      "aliases": [
+        "authentication",
+        "session",
+        "authz",
+        "mfa",
+        "idor"
+      ]
     },
     "jwt": {
       "reference": "reference/jwt.md",
       "category": "auth",
       "blurb": "JWT: algorithm pinning, key rotation, exp/nbf/iss/aud validation.",
-      "aliases": ["jws"]
+      "aliases": [
+        "jws"
+      ]
     },
     "oauth": {
       "reference": "reference/oauth.md",
       "category": "auth",
       "blurb": "OAuth 2.0 / OIDC: PKCE, state, redirect-URI allowlists, token storage.",
-      "aliases": ["oidc"]
+      "aliases": [
+        "oidc"
+      ]
     },
     "xss": {
       "reference": "reference/xss.md",
       "category": "vulns",
       "blurb": "Stored, reflected, DOM XSS. Input validation, output encoding (folded as sections).",
-      "aliases": ["validate", "escape"]
+      "aliases": [
+        "validate",
+        "escape"
+      ]
     },
     "csrf": {
       "reference": "reference/csrf.md",
       "category": "vulns",
       "blurb": "CSRF: token validation, SameSite cookies, double-submit pattern.",
-      "aliases": ["xsrf"]
+      "aliases": [
+        "xsrf"
+      ]
     },
     "injection": {
       "reference": "reference/injection.md",
       "category": "vulns",
       "blurb": "SQL/NoSQL/command/template/LDAP injection + XXE + insecure deserialization.",
-      "aliases": ["sqli", "nosql", "xxe", "deserialization"]
+      "aliases": [
+        "sqli",
+        "nosql",
+        "xxe",
+        "deserialization"
+      ]
     },
     "ssrf": {
       "reference": "reference/ssrf.md",
       "category": "vulns",
       "blurb": "Server-side request forgery + open redirect (folded as section).",
-      "aliases": ["redirect", "open-redirect"]
+      "aliases": [
+        "redirect",
+        "open-redirect"
+      ]
     },
     "upload": {
       "reference": "reference/upload.md",
       "category": "vulns",
       "blurb": "File uploads: MIME validation, size limits, storage isolation, path traversal.",
-      "aliases": ["files", "path-traversal"]
+      "aliases": [
+        "files",
+        "path-traversal"
+      ]
     },
     "crypto": {
       "reference": "reference/crypto.md",
       "category": "hygiene",
       "blurb": "Hash choice, KDF parameters, randomness source, key management, constant-time compare.",
-      "aliases": ["cryptography", "hashing"]
+      "aliases": [
+        "cryptography",
+        "hashing"
+      ]
     },
     "secrets": {
       "reference": "reference/secrets.md",
       "category": "hygiene",
       "blurb": "Secret scanning, rotation playbook, secret-manager integration.",
-      "aliases": ["keys"],
+      "aliases": [
+        "keys"
+      ],
       "script": "scripts/secret-scan.mjs"
     },
     "deps": {
       "reference": "reference/deps.md",
       "category": "hygiene",
       "blurb": "Direct + transitive dep vuln audit. Wraps npm audit, pip-audit, bundle-audit.",
-      "aliases": ["dependencies", "dep-audit"],
+      "aliases": [
+        "dependencies",
+        "dep-audit"
+      ],
       "script": "scripts/dep-audit.mjs"
     },
     "supply-chain": {
       "reference": "reference/supply-chain.md",
       "category": "hygiene",
       "blurb": "SRI, third-party JS, SBOM, npm typosquats, post-install scripts.",
-      "aliases": ["sri", "third-party"],
+      "aliases": [
+        "sri",
+        "third-party"
+      ],
       "script": "scripts/sri-check.mjs"
     },
     "rate-limit": {
       "reference": "reference/rate-limit.md",
       "category": "ops",
       "blurb": "Rate limits on auth endpoints, account enumeration, ReDoS protection.",
-      "aliases": ["throttle"]
+      "aliases": [
+        "throttle"
+      ]
     },
     "logging": {
       "reference": "reference/logging.md",
       "category": "ops",
       "blurb": "What to log, what NEVER to log (secrets!), retention, log injection protection.",
-      "aliases": ["audit-log", "logs"]
+      "aliases": [
+        "audit-log",
+        "logs"
+      ]
     },
     "privacy": {
       "reference": "reference/privacy.md",
       "category": "ops",
       "blurb": "PII handling, GDPR/CCPA signals, data retention, deletion flows.",
-      "aliases": ["gdpr", "ccpa", "pii"]
+      "aliases": [
+        "gdpr",
+        "ccpa",
+        "pii"
+      ]
     },
     "infra": {
       "reference": "reference/infra.md",
       "category": "ops",
       "blurb": "Container/k8s basics, debug-mode bans, admin interface exposure, env-file hygiene.",
-      "aliases": ["docker", "kubernetes", "k8s"]
+      "aliases": [
+        "docker",
+        "kubernetes",
+        "k8s"
+      ]
     },
     "api": {
       "reference": "reference/api.md",
       "category": "ops",
       "blurb": "REST/GraphQL hardening, pagination, mass-assignment, BOLA/BFLA.",
-      "aliases": ["rest", "graphql"]
+      "aliases": [
+        "rest",
+        "graphql"
+      ]
     },
     "mobile": {
       "reference": "reference/mobile.md",
@@ -200,7 +280,10 @@
       "reference": "reference/codex.md",
       "category": "ops",
       "blurb": "Catalog of LLM-emitted dangerous patterns to refuse generating. The unique value of this skill.",
-      "aliases": ["llm-slop", "ai-patterns"]
+      "aliases": [
+        "llm-slop",
+        "ai-patterns"
+      ]
     },
     "pin": {
       "reference": "reference/init.md",
@@ -215,6 +298,16 @@
       "blurb": "Remove a previously pinned /<command> shortcut.",
       "aliases": [],
       "script": "scripts/pin.mjs"
+    },
+    "vibe": {
+      "reference": "reference/vibe.md",
+      "category": "ops",
+      "blurb": "Vibe-coded audit: the top 20 patterns AI scaffolders (Lovable, v0, Bolt, Cursor, Replit, Claude Code) ship broken.",
+      "aliases": [
+        "vibe-coded",
+        "vibe-check",
+        "ai-audit"
+      ]
     }
   }
 }

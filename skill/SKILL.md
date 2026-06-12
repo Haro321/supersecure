@@ -75,6 +75,7 @@ You MUST do these steps before proceeding, in order. They are gates, not suggest
 | `api [target]` | Ops | REST/GraphQL hardening, pagination, mass-assignment, BOLA | [reference/api.md](reference/api.md) |
 | `mobile [target]` | Ops | Mobile-API trust, cert pinning callers, secrets on device | [reference/mobile.md](reference/mobile.md) |
 | `codex` | Ops | Catalog of LLM-emitted dangerous patterns to refuse generating | [reference/codex.md](reference/codex.md) |
+| `vibe [target]` | Ops | Vibe-coded audit: the top 20 patterns AI scaffolders (Lovable / v0 / Bolt / Cursor / Replit / Claude Code) ship broken | [reference/vibe.md](reference/vibe.md) |
 | `pin <command>` | Mgmt | Create a top-level `/<command>` shortcut | [reference/init.md](reference/init.md) |
 | `unpin <command>` | Mgmt | Remove a previously pinned shortcut | [reference/init.md](reference/init.md) |
 

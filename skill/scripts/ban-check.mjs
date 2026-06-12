@@ -88,6 +88,7 @@ const SCAN_EXT = new Set([
   '.py', '.rb', '.php', '.go', '.java', '.kt', '.cs', '.scala',
   '.html', '.htm', '.md', '.json', '.yml', '.yaml', '.toml', '.env',
   '.sh', '.bash', '.zsh', '.sql', '.rs',
+  '.rules', '.tf', '.hcl', '.txt', '.cfg', '.ini', '.conf',
 ]);
 
 const findings = [];
