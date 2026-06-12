@@ -1,0 +1,418 @@
+[
+  {
+    "id": "no-eval",
+    "pattern": "\\beval\\s*\\(",
+    "languages": ["js", "ts", "py"],
+    "message": "eval() executes arbitrary code. If any argument is user-tainted (directly or after JSON.parse), it's RCE. There is no safe interactive sanitizer — refactor to a parser or a switch on known keys.",
+    "severity": "P1",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-function-constructor",
+    "pattern": "\\bnew\\s+Function\\s*\\(",
+    "languages": ["js", "ts"],
+    "message": "new Function(...) is eval() with extra syntax. Same RCE class. Never compile a function body from a string at runtime.",
+    "severity": "P1",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-settimeout-string",
+    "pattern": "\\bset(Timeout|Interval)\\s*\\(\\s*['\"`]",
+    "languages": ["js", "ts"],
+    "message": "setTimeout/setInterval with a string argument runs through eval(). Pass a function, not a string.",
+    "severity": "P1",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-document-write",
+    "pattern": "\\bdocument\\.write(?:ln)?\\s*\\(",
+    "languages": ["js", "ts", "html"],
+    "message": "document.write() writes raw HTML into the document and is a reliable XSS sink. Replace with DOM APIs (textContent, createElement).",
+    "severity": "P1",
+    "related": "reference/xss.md"
+  },
+  {
+    "id": "no-innerhtml-assignment",
+    "pattern": "\\.(inner|outer)HTML\\s*=",
+    "languages": ["js", "ts"],
+    "message": "Assigning to innerHTML/outerHTML is the canonical XSS sink. If you need formatted text, use textContent or createElement + appendChild. If you need rich content, sanitize with DOMPurify first.",
+    "severity": "P1",
+    "related": "reference/xss.md"
+  },
+  {
+    "id": "no-dangerously-set-inner-html",
+    "pattern": "dangerouslySetInnerHTML\\s*=",
+    "languages": ["jsx", "tsx"],
+    "message": "dangerouslySetInnerHTML disables React's XSS protection. Required only for sanitized rich text (run it through DOMPurify) — never on raw user input.",
+    "severity": "P1",
+    "related": "reference/xss.md"
+  },
+  {
+    "id": "no-vue-v-html",
+    "pattern": "v-html\\s*=",
+    "languages": ["vue", "html"],
+    "message": "v-html injects raw HTML into the DOM (same risk class as innerHTML). Sanitize with DOMPurify or render as text.",
+    "severity": "P1",
+    "related": "reference/xss.md"
+  },
+  {
+    "id": "no-django-mark-safe",
+    "pattern": "\\bmark_safe\\s*\\(",
+    "languages": ["py"],
+    "message": "mark_safe() tells Django this string is already escaped and skips autoescape. If the argument touched user input, you've created an XSS sink.",
+    "severity": "P1",
+    "related": "reference/xss.md"
+  },
+  {
+    "id": "no-jinja-autoescape-off",
+    "pattern": "autoescape\\s*=\\s*False",
+    "languages": ["py"],
+    "message": "Jinja2 with autoescape=False renders raw HTML by default. Leave autoescape on and use |safe explicitly on values you've already sanitized.",
+    "severity": "P1",
+    "related": "reference/xss.md"
+  },
+  {
+    "id": "no-shell-true-with-template",
+    "pattern": "shell\\s*=\\s*True[^)]*\\$\\{|shell\\s*:\\s*true[^)]*\\$\\{",
+    "languages": ["py", "js", "ts"],
+    "message": "Spawning a shell with a user-interpolated string is command injection. Pass argv arrays and shell:false, or use a library that quotes arguments (shell-quote, shlex.quote).",
+    "severity": "P0",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-math-random-for-secrets",
+    "pattern": "Math\\.random\\s*\\(\\s*\\)[^;]*?(token|secret|nonce|password|key|otp|reset|session|csrf)",
+    "languages": ["js", "ts"],
+    "message": "Math.random() is not cryptographically secure (predictable from a few outputs). Use crypto.randomBytes() / crypto.getRandomValues() / secrets module for any security-relevant value.",
+    "severity": "P1",
+    "related": "reference/crypto.md"
+  },
+  {
+    "id": "no-md5-password",
+    "pattern": "(md5|sha1)\\s*\\([^)]*(password|passwd|pwd)",
+    "languages": ["js", "ts", "py", "rb", "php"],
+    "message": "MD5 and SHA-1 are fast and broken for password hashing. Use bcrypt, scrypt, or argon2id with a per-user salt and a tuned cost factor.",
+    "severity": "P1",
+    "related": "reference/crypto.md"
+  },
+  {
+    "id": "no-createcipher-deprecated",
+    "pattern": "crypto\\.createCipher\\s*\\(",
+    "languages": ["js", "ts"],
+    "message": "crypto.createCipher is deprecated and uses an insecure key derivation. Use createCipheriv with a CSPRNG-generated IV and an authenticated mode (AES-GCM).",
+    "severity": "P1",
+    "related": "reference/crypto.md"
+  },
+  {
+    "id": "no-ecb-mode",
+    "pattern": "['\"`](aes|des|blowfish)-\\d+-ecb['\"`]|MODE_ECB",
+    "languages": ["js", "ts", "py"],
+    "message": "ECB mode leaks plaintext patterns (identical blocks encrypt to identical ciphertext). Use AES-GCM or AES-CBC with HMAC; never ECB.",
+    "severity": "P1",
+    "related": "reference/crypto.md"
+  },
+  {
+    "id": "no-jwt-none-alg",
+    "pattern": "['\"`](none|None|NONE)['\"`]\\s*(?:,|\\])[^)]*alg|alg[^)]*['\"`]none['\"`]",
+    "languages": ["js", "ts", "py", "go"],
+    "message": "JWT 'none' algorithm means anyone can forge tokens by setting alg:none in the header. Pin verify() to an explicit algorithm whitelist (e.g. RS256 or HS256, never none).",
+    "severity": "P0",
+    "related": "reference/jwt.md"
+  },
+  {
+    "id": "no-jwt-verify-without-algorithms",
+    "pattern": "jwt\\.(verify|decode)\\s*\\([^)]*\\)(?![^;]*algorithms)",
+    "languages": ["js", "ts"],
+    "message": "jwt.verify() without an explicit `algorithms:` whitelist accepts whatever the token header claims (including HS256 against an RSA key, which downgrades to symmetric verify). Always pass algorithms: ['RS256'] or similar.",
+    "severity": "P0",
+    "related": "reference/jwt.md"
+  },
+  {
+    "id": "no-sql-template-literal",
+    "pattern": "(query|execute|raw)\\s*\\(\\s*[`'\"][^`'\"]*\\$\\{",
+    "languages": ["js", "ts", "py"],
+    "message": "Building SQL with template literals or string concat is SQLi. Use parameterized queries ($1/?/named placeholders) — your driver supports them.",
+    "severity": "P0",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-cors-wildcard-with-credentials",
+    "pattern": "Access-Control-Allow-Origin['\"`:\\s]+\\*[\\s\\S]{0,200}Access-Control-Allow-Credentials['\"`:\\s]+true",
+    "languages": ["js", "ts", "py", "rb", "go", "java"],
+    "message": "Browsers reject ACAO:* combined with ACAC:true, but the intent (open CORS plus credentials) almost always means the dev wanted origin reflection. Reflecting any origin AND sending cookies hands every site the user's session. Allowlist exact origins instead.",
+    "severity": "P0",
+    "related": "reference/cors.md"
+  },
+  {
+    "id": "no-cors-origin-true",
+    "pattern": "cors\\s*\\(\\s*\\{[^}]*origin\\s*:\\s*true",
+    "languages": ["js", "ts"],
+    "message": "express cors({origin: true}) reflects the request's Origin header. Combined with credentials (which the option implies), this is the canonical CORS bypass. Pass an explicit array or a function that returns the matched origin from an allowlist.",
+    "severity": "P1",
+    "related": "reference/cors.md"
+  },
+  {
+    "id": "no-csrf-disabled-django",
+    "pattern": "@csrf_exempt|csrf_exempt\\s*\\(",
+    "languages": ["py"],
+    "message": "@csrf_exempt removes Django's CSRF check for that view. Acceptable only on endpoints that authenticate via Authorization: Bearer headers (not cookies). Cookie-auth endpoints with @csrf_exempt are state-changing CSRF holes.",
+    "severity": "P1",
+    "related": "reference/csrf.md"
+  },
+  {
+    "id": "no-csrf-disabled-rails",
+    "pattern": "skip_before_action\\s+:verify_authenticity_token|protect_from_forgery\\s+with:\\s*:null_session",
+    "languages": ["rb"],
+    "message": "skip_before_action :verify_authenticity_token on a cookie-auth controller is a CSRF hole. Same rule as Django: fine for bearer-auth APIs, dangerous on session endpoints.",
+    "severity": "P1",
+    "related": "reference/csrf.md"
+  },
+  {
+    "id": "no-dangerously-allow-browser",
+    "pattern": "dangerouslyAllowBrowser\\s*:\\s*true",
+    "languages": ["js", "ts"],
+    "message": "Anthropic/OpenAI SDKs set dangerouslyAllowBrowser to opt into client-side use, which means your API key ships in the JS bundle to every visitor. Move the call to a server route or an edge function.",
+    "severity": "P0",
+    "related": "reference/secrets.md"
+  },
+  {
+    "id": "no-next-public-secret",
+    "pattern": "NEXT_PUBLIC_[A-Z_]*(SECRET|KEY|TOKEN|PASSWORD|PRIVATE)",
+    "languages": ["js", "ts"],
+    "message": "Anything prefixed NEXT_PUBLIC_ is inlined into the client bundle. A name like NEXT_PUBLIC_API_SECRET means that secret ships to every browser. Drop the prefix and read it server-side.",
+    "severity": "P0",
+    "related": "reference/secrets.md"
+  },
+  {
+    "id": "no-vite-env-secret",
+    "pattern": "VITE_[A-Z_]*(SECRET|PRIVATE_KEY|PASSWORD|SERVICE_ROLE)",
+    "languages": ["js", "ts"],
+    "message": "Vite inlines anything prefixed VITE_ into the client bundle. Secrets must not be VITE_-prefixed; read them server-side only.",
+    "severity": "P0",
+    "related": "reference/secrets.md"
+  },
+  {
+    "id": "no-reject-unauthorized-false",
+    "pattern": "rejectUnauthorized\\s*:\\s*false",
+    "languages": ["js", "ts"],
+    "message": "rejectUnauthorized: false disables TLS certificate verification on outgoing connections. Production code is then trivially MITM-able. If you need a custom CA, set the ca option to its PEM, never disable verification.",
+    "severity": "P0",
+    "related": "reference/tls.md"
+  },
+  {
+    "id": "no-node-tls-reject-unauthorized-env",
+    "pattern": "NODE_TLS_REJECT_UNAUTHORIZED\\s*=\\s*['\"`]?0",
+    "languages": ["js", "ts", "shell"],
+    "message": "NODE_TLS_REJECT_UNAUTHORIZED=0 disables TLS verification process-wide. Even if it's only ever set in dev, a leak into a prod env file is catastrophic. Use a proper trust store.",
+    "severity": "P0",
+    "related": "reference/tls.md"
+  },
+  {
+    "id": "no-python-verify-false",
+    "pattern": "(requests|httpx|urllib3)\\.[a-z]+\\s*\\([^)]*verify\\s*=\\s*False",
+    "languages": ["py"],
+    "message": "verify=False disables TLS certificate validation in requests/httpx/urllib3. MITM-able. Pin a CA bundle if a custom cert is involved; never blanket-disable.",
+    "severity": "P0",
+    "related": "reference/tls.md"
+  },
+  {
+    "id": "no-insecure-cookie-session",
+    "pattern": "secure\\s*:\\s*false[^}]*httpOnly|httpOnly\\s*:\\s*false",
+    "languages": ["js", "ts"],
+    "message": "Session cookies must be Secure (HTTPS-only) AND HttpOnly (no JS access). Setting either to false on a cookie-auth endpoint is a session-hijack hole.",
+    "severity": "P1",
+    "related": "reference/cookies.md"
+  },
+  {
+    "id": "no-samesite-none-without-secure",
+    "pattern": "sameSite\\s*:\\s*['\"`]none['\"`](?![^}]*secure\\s*:\\s*true)",
+    "languages": ["js", "ts"],
+    "message": "SameSite=None without Secure=true is rejected by modern browsers and signals a misunderstanding of the SameSite contract. Either set SameSite=Lax (the safe default) or pair None with Secure.",
+    "severity": "P2",
+    "related": "reference/cookies.md"
+  },
+  {
+    "id": "no-csp-unsafe-inline",
+    "pattern": "Content-Security-Policy[^\\n]*'unsafe-inline'",
+    "languages": ["js", "ts", "py", "html", "config"],
+    "message": "'unsafe-inline' in CSP defeats the policy for XSS. Use a per-response nonce or 'strict-dynamic' with hashes. Audit every inline <script> and event handler.",
+    "severity": "P1",
+    "related": "reference/csp.md"
+  },
+  {
+    "id": "no-csp-unsafe-eval",
+    "pattern": "Content-Security-Policy[^\\n]*'unsafe-eval'",
+    "languages": ["js", "ts", "py", "html", "config"],
+    "message": "'unsafe-eval' in CSP re-permits eval() and Function() constructor — the explicit threats CSP is supposed to block. Find the eval and refactor it; never weaken CSP to accommodate.",
+    "severity": "P1",
+    "related": "reference/csp.md"
+  },
+  {
+    "id": "no-pickle-loads-user-input",
+    "pattern": "pickle\\.loads?\\s*\\(",
+    "languages": ["py"],
+    "message": "pickle.load/loads on any value crossing a trust boundary is RCE — the format is Turing-complete by design. Use JSON for cross-trust data; reserve pickle for trusted, in-process state only.",
+    "severity": "P0",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-yaml-unsafe-load",
+    "pattern": "yaml\\.(load|unsafe_load|full_load)\\s*\\(",
+    "languages": ["py"],
+    "message": "yaml.load (without an explicit SafeLoader) and yaml.unsafe_load construct arbitrary Python objects from YAML and are RCE on attacker-controlled input. Use yaml.safe_load.",
+    "severity": "P0",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-jackson-default-typing",
+    "pattern": "enableDefaultTyping\\s*\\(|activateDefaultTyping\\s*\\(",
+    "languages": ["java"],
+    "message": "Jackson's enableDefaultTyping/activateDefaultTyping accepts a polymorphic type hint from the wire and instantiates arbitrary classes — the canonical Jackson RCE pattern. Use explicit @JsonTypeInfo or PolymorphicTypeValidator allowlists.",
+    "severity": "P0",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-spring-disable-csrf",
+    "pattern": "csrf\\(\\)\\.disable\\s*\\(|\\.csrf\\s*\\(\\s*AbstractHttpConfigurer::disable\\s*\\)",
+    "languages": ["java"],
+    "message": "csrf().disable() on a session-auth Spring Security config is a CSRF hole. Acceptable only on stateless bearer-token APIs.",
+    "severity": "P1",
+    "related": "reference/csrf.md"
+  },
+  {
+    "id": "no-open-redirect-pattern",
+    "pattern": "res\\.redirect\\s*\\(\\s*req\\.(query|body|params)|HttpResponseRedirect\\s*\\(\\s*request\\.(GET|POST)",
+    "languages": ["js", "ts", "py"],
+    "message": "Redirecting to a URL pulled straight from a user-supplied parameter is an open-redirect (phishing primitive, OAuth flow takeover). Validate against an allowlist of internal paths.",
+    "severity": "P2",
+    "related": "reference/ssrf.md"
+  },
+  {
+    "id": "no-fetch-user-url",
+    "pattern": "fetch\\s*\\(\\s*req\\.(query|body|params)|requests\\.(get|post)\\s*\\(\\s*request\\.(GET|POST|args)",
+    "languages": ["js", "ts", "py"],
+    "message": "Outbound HTTP to a user-supplied URL is SSRF: internal metadata endpoints (169.254.169.254), file:// schemes, and admin services come into reach. Allowlist the schemes and resolve the host before connecting.",
+    "severity": "P1",
+    "related": "reference/ssrf.md"
+  },
+  {
+    "id": "no-path-join-with-input",
+    "pattern": "(path\\.join|os\\.path\\.join)\\s*\\([^,)]+,\\s*req\\.(query|body|params)|os\\.path\\.join\\s*\\([^,)]+,\\s*request\\.(GET|POST)",
+    "languages": ["js", "ts", "py"],
+    "message": "Joining a base directory with a user-supplied filename is path traversal: '../../etc/passwd' escapes the base. Resolve the final path and verify it stays under the base directory before opening.",
+    "severity": "P1",
+    "related": "reference/upload.md"
+  },
+  {
+    "id": "no-prototype-pollution-merge",
+    "pattern": "(_\\.merge|Object\\.assign)\\s*\\(\\s*\\{\\}\\s*,\\s*req\\.(body|query)",
+    "languages": ["js", "ts"],
+    "message": "Deep-merging a user-supplied object into a fresh object lets the attacker set __proto__ keys and corrupt every other object in the process. Use Object.create(null) destinations or a structured allowlist parser.",
+    "severity": "P1",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-secret-in-console-log",
+    "pattern": "console\\.(log|info|warn|error|debug)\\s*\\([^)]*(password|secret|token|api[_-]?key|private[_-]?key|jwt|bearer)",
+    "languages": ["js", "ts"],
+    "message": "Logging a value labeled password/secret/token/key/jwt sends it to wherever your log sink ships — datadog, CloudWatch, the terminal of whoever's pairing. Mask the value or drop the log line.",
+    "severity": "P2",
+    "related": "reference/logging.md"
+  },
+  {
+    "id": "no-hardcoded-secret-aws",
+    "pattern": "AKIA[0-9A-Z]{16}",
+    "languages": ["any"],
+    "message": "AWS Access Key ID pattern in source. Rotate the key immediately (assume it's compromised), then load credentials from the environment or instance metadata.",
+    "severity": "P0",
+    "related": "reference/secrets.md"
+  },
+  {
+    "id": "no-hardcoded-private-key",
+    "pattern": "-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----",
+    "languages": ["any"],
+    "message": "PEM-encoded private key block in source. Rotate the key immediately and move it to a secrets manager. Never check key material into git, even into a 'config' directory.",
+    "severity": "P0",
+    "related": "reference/secrets.md"
+  },
+  {
+    "id": "no-hardcoded-github-token",
+    "pattern": "gh[pousr]_[A-Za-z0-9]{36,}",
+    "languages": ["any"],
+    "message": "GitHub fine-grained / personal-access token pattern in source. Revoke it on github.com/settings/tokens immediately, then load tokens from env or a secrets manager.",
+    "severity": "P0",
+    "related": "reference/secrets.md"
+  },
+  {
+    "id": "no-hardcoded-slack-token",
+    "pattern": "xox[abprs]-[A-Za-z0-9-]{10,}",
+    "languages": ["any"],
+    "message": "Slack token pattern in source. Revoke at api.slack.com/apps and load from env.",
+    "severity": "P0",
+    "related": "reference/secrets.md"
+  },
+  {
+    "id": "no-hardcoded-stripe-secret",
+    "pattern": "sk_live_[A-Za-z0-9]{24,}",
+    "languages": ["any"],
+    "message": "Stripe live secret key in source. Roll it in the Stripe dashboard immediately. Test keys (sk_test_) are also worth rotating since they can charge test accounts.",
+    "severity": "P0",
+    "related": "reference/secrets.md"
+  },
+  {
+    "id": "no-string-equality-on-secret",
+    "pattern": "==\\s*(request|req)\\.(body|query|params|headers)[^=]*(token|secret|signature|hmac|hash)",
+    "languages": ["js", "ts", "py"],
+    "message": "Comparing a secret/HMAC/signature with == is a timing attack: response time leaks the prefix match length. Use a constant-time compare (crypto.timingSafeEqual, hmac.compare_digest).",
+    "severity": "P2",
+    "related": "reference/crypto.md"
+  },
+  {
+    "id": "no-flask-debug-true",
+    "pattern": "app\\.run\\s*\\([^)]*debug\\s*=\\s*True|FLASK_DEBUG\\s*=\\s*['\"]?1",
+    "languages": ["py"],
+    "message": "Flask debug=True enables Werkzeug's interactive debugger, which is a remote code execution console. If anyone outside localhost can reach it, your server is owned. Never ship with debug=True.",
+    "severity": "P0",
+    "related": "reference/infra.md"
+  },
+  {
+    "id": "no-django-debug-true-prod",
+    "pattern": "DEBUG\\s*=\\s*True",
+    "languages": ["py"],
+    "message": "Django DEBUG=True leaks stack traces, settings, and SQL on every error. Treat any occurrence as a check the deploy reads DEBUG from env and defaults False, not as a per-environment toggle in code.",
+    "severity": "P2",
+    "related": "reference/infra.md"
+  },
+  {
+    "id": "no-permissive-cors-anywhere",
+    "pattern": "Access-Control-Allow-Origin['\"`:\\s]+\\*",
+    "languages": ["js", "ts", "py", "rb", "go", "java"],
+    "message": "ACAO: * is fine for genuinely public, no-credentials APIs (like a public read endpoint), but pair it with a comment justifying why. On any endpoint that returns user-specific data, allowlist explicit origins.",
+    "severity": "P2",
+    "related": "reference/cors.md"
+  },
+  {
+    "id": "no-require-user-input",
+    "pattern": "require\\s*\\(\\s*req\\.(query|body|params)|require\\s*\\(\\s*[a-zA-Z_$][a-zA-Z0-9_$]*\\s*\\+",
+    "languages": ["js", "ts"],
+    "message": "require() with a user-controlled path is local file inclusion / arbitrary code execution. Use a static lookup table of module names instead.",
+    "severity": "P0",
+    "related": "reference/injection.md"
+  },
+  {
+    "id": "no-sri-missing-cross-origin-script",
+    "pattern": "<script\\s+src\\s*=\\s*['\"]https?://(?!localhost)[^'\"]+['\"](?![^>]*integrity\\s*=)",
+    "languages": ["html"],
+    "message": "Cross-origin <script src=> without Subresource Integrity means the CDN owns your page. Add integrity= and crossorigin=anonymous, or self-host.",
+    "severity": "P2",
+    "related": "reference/supply-chain.md"
+  },
+  {
+    "id": "no-redos-email-regex",
+    "pattern": "\\(\\.\\+\\)\\+|\\(\\.\\*\\)\\+|\\(\\[\\^\\s\\]\\+\\)\\+",
+    "languages": ["js", "ts", "py", "rb"],
+    "message": "Nested quantifiers like (.+)+ in a regex applied to untrusted input are catastrophic-backtracking ReDoS sinks. Refactor the pattern (often anchoring with ^...$ and unrolling) or run it under a regex engine with bounded backtracking (RE2).",
+    "severity": "P2",
+    "related": "reference/rate-limit.md"
+  }
+]
