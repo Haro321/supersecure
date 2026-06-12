@@ -120,6 +120,52 @@ Apply the canonical pattern from Step 2. The shape per family:
 
 The fix you just applied probably has siblings. Grep the codebase for the same construct (e.g. `grep -rn 'jwt.verify' .`). If you find more, batch them in the same PR — same review surface, same risk class.
 
+### Step 7: Bulk-fix mode — `harden --from .supersecure/findings.jsonl`
+
+When `init` (or `audit`) has written a `findings.jsonl`, you can hand the whole file to harden:
+
+```
+/supersecure harden --from .supersecure/findings.jsonl [--severity P0|P1|P2|P3]
+```
+
+Workflow:
+
+1. **Load**. Read `.supersecure/findings.jsonl` (one JSON object per line, schema in `reference/init.md` Step 6). Filter by `--severity` if supplied. Sort: severity (P0 first) → file → line.
+
+2. **Group by `related`**. All findings with the same `related: "reference/<topic>.md"` get fixed together — one topic doc, one batch, one mental model. Load that topic doc once for the batch.
+
+3. **Classify each finding as auto-fixable or manual-only.** Auto-fixable means a clean mechanical rewrite is available:
+   - `no-eval` → swap for parser/lookup table (manual — needs intent).
+   - `no-math-random-for-secrets` → swap `Math.random()` for `crypto.randomBytes(...).toString('base64url')` (**auto**).
+   - `no-jwt-verify-without-algorithms` → add `{ algorithms: [...] }` arg (**auto** with one user-confirmed algorithm choice).
+   - `no-cors-origin-true` → replace with explicit allowlist (**manual** — needs allowed-origin list).
+   - `no-flask-debug-true` → replace `True` with `os.environ.get('FLASK_DEBUG') == '1'` (**auto**).
+   - `no-supabase-rls-using-true` → propose `using (auth.uid() = <owner>)` but `<owner>` requires schema context (**semi-auto**).
+   - `no-firebase-rule-allow-all` → propose `request.auth != null && request.auth.uid == X` but `X` requires the collection model (**semi-auto**).
+   - `no-plaintext-password-compare` → multi-file restructuring (storage + verify + signup) — **manual**.
+   - `no-jwt-in-localstorage` → multi-surface change (server cookie + client refresh flow) — **manual**.
+   - Secret-scan hits (`aws-access-key`, etc.) → **manual** (must rotate the secret first; the code change is the second step).
+
+4. **Apply auto-fixable patches** in a single working-tree edit pass. Use Edit (not Write) per file. After each patch:
+   - Re-run `node skill/scripts/ban-check.mjs <file>` over just that file — confirm the targeted finding's `id` is gone.
+   - If another finding appears in the same diff (e.g., your patch introduced a different issue), record it as a new line in `findings.jsonl` with `status:"introduced-during-fix"` and stop.
+
+5. **Render a checklist for manual-only findings.** For each manual finding, write the user-facing checklist as `.supersecure/manual-fixes.md` with the file/line/snippet/recommended-rewrite from the related topic doc. Do NOT auto-edit; the manual finding by definition needs human judgment.
+
+6. **Update `.supersecure/findings.jsonl`**. For each fixed finding, append a closing line: `{"id":"<finding-id>","ts":"<now>","status":"fixed","commit":"<sha-or-uncommitted>"}`. The original finding lines stay; the close lines accumulate. `audit` and `triage` read the latest status per `id`.
+
+7. **Verify**. After the batch:
+   - Re-run `node skill/scripts/scan-all.mjs <root> --no-deps` and compare the count. Auto-fixed findings should be gone; manual ones still present.
+   - If there's a test suite, run the most-relevant tests (per file ownership in your project's CI config). Surface failures verbatim; do NOT auto-rollback unless the user asks.
+   - Write a final summary: `N auto-fixed, M manual-pending, 0 new`.
+
+8. **Refuse to bulk-fix anything you can't undo.** Never run irreversible operations as part of bulk fix:
+   - Don't `git filter-repo` (history rewrite) — point user at the manual playbook in `reference/secrets.md`.
+   - Don't rotate live secrets via API call — user must do this in the vendor console.
+   - Don't delete files. Don't push.
+
+The bulk-fix mode is a power tool: opt-in, by-severity-tier, with a final verification pass. The default of `harden` is still one finding at a time.
+
 ## Severity criteria
 
 Hardening doesn't have its own severity — it operates against findings already tagged. After applying, the finding's status moves to `fixed`; the tier stays the same in the historical record.

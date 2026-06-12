@@ -75,8 +75,41 @@ for (const b of bans) {
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.next', '.nuxt', '.svelte-kit', 'dist', 'build',
   'coverage', 'vendor', '__pycache__', 'target', '.venv', 'venv',
-  '.pnpm', '.yarn', '.cache', 'out',
+  '.pnpm', '.yarn', '.cache', 'out', '.supersecure', '.supercode',
 ]);
+
+// Load .supersecureignore (gitignore-style) from the scan target root.
+function compileGlob(glob) {
+  let s = glob;
+  let dirOnly = false;
+  if (s.endsWith('/')) { dirOnly = true; s = s.slice(0, -1); }
+  let rx = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '*' && s[i + 1] === '*') { rx += '.*'; i++; }
+    else if (c === '*') { rx += '[^/]*'; }
+    else if (c === '?') { rx += '[^/]'; }
+    else if ('.+^$(){}[]\\|'.includes(c)) { rx += '\\' + c; }
+    else { rx += c; }
+  }
+  if (rx.startsWith('/')) rx = '^' + rx.slice(1);
+  else rx = '(^|/)' + rx;
+  rx += dirOnly ? '(/|$)' : '(/|$)';
+  return new RegExp(rx);
+}
+const ignorePatterns = [];
+const ignoreFile = resolve(root, '.supersecureignore');
+if (existsSync(ignoreFile)) {
+  for (const line of readFileSync(ignoreFile, 'utf8').split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    try { ignorePatterns.push(compileGlob(t)); } catch {}
+  }
+}
+function isIgnored(rel) {
+  for (const rx of ignorePatterns) if (rx.test(rel)) return true;
+  return false;
+}
 const SKIP_EXT = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp',
   '.mp4', '.mov', '.mp3', '.wav', '.zip', '.tar', '.gz', '.7z',
@@ -129,13 +162,16 @@ function walk(dir) {
     const p = join(dir, e.name);
     if (e.isDirectory()) {
       if (SKIP_DIRS.has(e.name)) continue;
+      const rel = relative(root, p) || p;
+      if (isIgnored(rel + '/')) continue;
       walk(p);
     } else if (e.isFile()) {
+      const rel = relative(root, p) || p;
+      if (isIgnored(rel)) continue;
       const ext = extname(e.name).toLowerCase();
       if (SKIP_EXT.has(ext)) continue;
-      // Only scan known text extensions OR no extension (could be dotfile)
       if (ext !== '' && !SCAN_EXT.has(ext)) continue;
-      scanFile(p, relative(root, p) || p);
+      scanFile(p, rel);
     }
   }
 }

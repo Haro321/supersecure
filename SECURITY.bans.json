@@ -173,7 +173,7 @@
   },
   {
     "id": "no-jwt-verify-without-algorithms",
-    "pattern": "jwt\\.(verify|decode)\\s*\\([^)]*\\)(?![^;]*algorithms)",
+    "pattern": "jwt\\.(verify|decode)\\s*\\((?:(?!algorithms)[^)])*\\)",
     "languages": [
       "js",
       "ts"
@@ -613,7 +613,7 @@
   },
   {
     "id": "no-firebase-rule-allow-all",
-    "pattern": "allow\\s+(?:read|write|create|update|delete|get|list)(?:\\s*,\\s*(?:read|write|create|update|delete|get|list))*\\s*:\\s*if\\s+true",
+    "pattern": "allow\\s+(?:[a-z]+\\s*,\\s*)*(?:write|create|update|delete)(?:\\s*,\\s*[a-z]+)*\\s*:\\s*if\\s+true",
     "languages": [
       "rules"
     ],

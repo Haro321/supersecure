@@ -4,7 +4,7 @@
     "init": {
       "reference": "reference/init.md",
       "category": "entry",
-      "blurb": "First-run setup: detect stack, scaffold .supersecure/ (threat model + authorized-targets), recommend next command.",
+      "blurb": "First-run setup: scaffold .supersecure/, run full scan-all and write findings.jsonl, recommend next command.",
       "aliases": [
         "setup",
         "bootstrap"
@@ -31,7 +31,7 @@
     "harden": {
       "reference": "reference/harden.md",
       "category": "entry",
-      "blurb": "Apply the hardening playbook to a given finding or surface; stack-specific snippets.",
+      "blurb": "Apply hardening playbook to a finding, a surface, or --from .supersecure/findings.jsonl for bulk-fix mode.",
       "aliases": [
         "fix-it",
         "remediate"
@@ -307,6 +307,15 @@
         "vibe-coded",
         "vibe-check",
         "ai-audit"
+      ]
+    },
+    "fix": {
+      "reference": "reference/fix.md",
+      "category": "entry",
+      "blurb": "Iterative group-by-group fix loop: read findings.jsonl, fix each topic group, re-scan, repeat until empty or stuck.",
+      "aliases": [
+        "fix-all",
+        "remediate"
       ]
     }
   }

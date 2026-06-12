@@ -1,0 +1,39 @@
+# `.supersecureignore` — gitignore-style globs for paths supersecure should NOT scan.
+#
+# Lines starting with `#` are comments. Blank lines ignored.
+# Trailing `/` matches a directory.
+# `**` matches any number of directories; `*` matches any chars within a segment; `?` matches one char.
+# Patterns are matched against the path RELATIVE to the cwd of the scanner.
+#
+# This file at the supersecure repo root excludes the skill's OWN documentation tree,
+# because every reference doc and the ban-list itself contains examples of the very patterns
+# the scanner detects (eval, dangerouslySetInnerHTML, etc.). Without this exclude,
+# running `/supersecure audit` on the supersecure repo produces 200+ false positives.
+#
+# A normal project shouldn't need most of these; they're specific to the supersecure source tree.
+
+# Skill source tree — describes patterns rather than uses them
+skill/SKILL.md
+skill/reference/*.md
+skill/agents/*.md
+skill/scripts/*.mjs
+skill/scripts/README.md
+
+# Root-level taxonomy files
+SECURITY.md
+SECURITY.bans.json
+README.md
+
+# Cross-agent contracts published by the architect
+shared/contracts/
+
+# Worked examples (intentionally show "before" snippets with the patterns)
+examples/
+
+# Plan files (not source code)
+.supercode/
+.claude/
+
+# Generated findings
+.supersecure/findings.jsonl
+.supersecure/findings.*.jsonl

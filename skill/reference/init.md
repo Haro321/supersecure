@@ -141,14 +141,39 @@ Append to project `.gitignore` if missing:
 .supersecure/scratch/
 ```
 
-### Step 6: Recommend the best command to run next
+### Step 6: Run the full scan and write `findings.jsonl`
 
-Use what Step 2 surfaced:
+After scaffolding, `init` runs every read-only scanner once and aggregates the results into `.supersecure/findings.jsonl` (one JSON object per line). This is the canonical post-setup baseline — `harden`, `triage`, and `audit` all read from it.
 
+```bash
+node skill/scripts/scan-all.mjs <project-root> --out .supersecure/findings.jsonl
+```
+
+What this runs:
+- **`ban-check`** — every pattern in `SECURITY.bans.json` (currently ≥58, including all vibe-coded reflexes).
+- **`secret-scan`** — AWS/GCP/Stripe/GitHub/Slack/JWT secret regexes + committed `.env` detection.
+- **`taint-grep`** — generic source→sink flows (req.body → query/exec/eval/innerHTML).
+- **`redirect-check`** — open-redirect taint patterns.
+- **`sri-check`** — external scripts/stylesheets without `integrity` attributes.
+- **`dep-audit`** — `npm audit` / `pip-audit` / `bundle audit` pass-through (pass `--no-deps` to skip in offline runs).
+
+`.supersecureignore` (gitignore-style globs at project root) is honored by `ban-check` and `secret-scan` — use it to exclude paths that legitimately *describe* dangerous patterns rather than *use* them (the supersecure repo ships one for its own docs).
+
+After this step, report finding counts by severity (P0/P1/P2/P3) and the top 5 most-severe findings. Do NOT read out every finding — link the file path and let the user run `harden` with it.
+
+Schema of each line in `findings.jsonl`:
+```json
+{"ts":"<iso8601>","source":"ban-check|secret-scan|taint-grep|redirect-check|sri-check|dep-audit","id":"<pattern-id>","file":"<rel-path>","line":<int>,"severity":"P0|P1|P2|P3","message":"<human-readable>","snippet":"<≤200 chars>","related":"reference/<topic>.md"}
+```
+
+### Step 7: Recommend the best command to run next
+
+Use what Steps 2 and 6 surfaced. The findings file is the load-bearing input:
+
+- **P0 findings present** (auth bypass, secrets in source, RLS off, debug-mode prod) → `/supersecure harden --from .supersecure/findings.jsonl --severity P0` first; everything else after.
+- **Lots of low-severity hardening gaps** → `/supersecure harden --from .supersecure/findings.jsonl` (will batch them).
 - **Greenfield project, no auth flow yet.** Lead with `/supersecure threat-model` — design before code.
-- **Existing project, hasn't been audited.** Lead with `/supersecure audit .` — full scored audit.
-- **Active development, you have a diff.** Lead with `/supersecure review <files-in-diff>`.
-- **Secrets found in Step 2's scan.** Lead with `/supersecure secrets` — that's a P0 to clear first.
+- **Existing project, just finished setup, no findings.** Lead with `/supersecure review <files-in-diff>` if there's a current diff; otherwise `/supersecure audit .` for a scored audit beyond what scan-all catches.
 - **Probe target ready, file written in Step 4.** Lead with `/supersecure probe <origin>` as a follow-up.
 
 Keep recommendations to 2–3 pointed picks. The full command menu is one bare `/supersecure` away.

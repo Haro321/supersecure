@@ -43,10 +43,11 @@ You MUST do these steps before proceeding, in order. They are gates, not suggest
 
 | Command | Category | Description | Reference |
 |---|---|---|---|
-| `init` | Entry | First-run setup: scaffold `.supersecure/`, detect stack, recommend next command | [reference/init.md](reference/init.md) |
+| `init` | Entry | First-run setup: scaffold `.supersecure/`, **run full scan → `findings.jsonl`**, recommend next command | [reference/init.md](reference/init.md) |
 | `audit [target]` | Entry | Full scored audit (5 × 0–4 rubric); tags findings P0–P3 | [reference/audit.md](reference/audit.md) |
 | `review [target]` | Entry | Lighter targeted review of a file or current diff | [reference/review.md](reference/review.md) |
-| `harden [finding]` | Entry | Apply hardening playbook to a specific finding or surface | [reference/harden.md](reference/harden.md) |
+| `harden [finding]` | Entry | Apply hardening playbook — one finding, a surface, or **`--from .supersecure/findings.jsonl`** for bulk-fix | [reference/harden.md](reference/harden.md) |
+| `fix [--severity P0..P3]` | Entry | Iterative group-by-group fix loop: read `.supersecure/findings.jsonl`, fix each topic group, re-scan, repeat until empty or stuck | [reference/fix.md](reference/fix.md) |
 | `triage [report]` | Entry | Reported-vuln triage: severity → blast radius → containment | [reference/triage.md](reference/triage.md) |
 | `threat-model [feature]` | Entry | STRIDE walkthrough + trust boundaries + DFD | [reference/threat-model.md](reference/threat-model.md) |
 | `incident` | Entry | Live-incident response (containment, eradication, recovery, comms) | [reference/incident.md](reference/incident.md) |

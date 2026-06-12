@@ -13,6 +13,7 @@ const SKIP_DIRS = new Set([
   'node_modules', '.git', '.next', '.nuxt', '.svelte-kit', 'dist', 'build',
   'coverage', 'vendor', '__pycache__', 'target', '.venv', 'venv', '.tox',
   '.pnpm', '.yarn', '.cache', '.parcel-cache', '.turbo', 'out',
+  '.supersecure', '.supercode',
 ]);
 const SKIP_EXT = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.tif', '.tiff',
@@ -24,6 +25,39 @@ const SKIP_EXT = new Set([
   '.lock', '.lockb',
 ]);
 const MAX_BYTES = 1_000_000;
+
+// Load .supersecureignore (gitignore-style) from the scan root.
+function compileGlob(glob) {
+  let s = glob;
+  let dirOnly = false;
+  if (s.endsWith('/')) { dirOnly = true; s = s.slice(0, -1); }
+  let rx = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '*' && s[i + 1] === '*') { rx += '.*'; i++; }
+    else if (c === '*') { rx += '[^/]*'; }
+    else if (c === '?') { rx += '[^/]'; }
+    else if ('.+^$(){}[]\\|'.includes(c)) { rx += '\\' + c; }
+    else { rx += c; }
+  }
+  if (rx.startsWith('/')) rx = '^' + rx.slice(1);
+  else rx = '(^|/)' + rx;
+  rx += dirOnly ? '(/|$)' : '(/|$)';
+  return new RegExp(rx);
+}
+const ignorePatterns = [];
+const ignoreFile = resolve(root, '.supersecureignore');
+if (existsSync(ignoreFile)) {
+  for (const line of readFileSync(ignoreFile, 'utf8').split(/\r?\n/)) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    try { ignorePatterns.push(compileGlob(t)); } catch {}
+  }
+}
+function isIgnored(rel) {
+  for (const rx of ignorePatterns) if (rx.test(rel)) return true;
+  return false;
+}
 
 // (type, regex, severity, [optional context-check fn])
 const RULES = [
@@ -112,8 +146,12 @@ function walk(dir) {
     const p = join(dir, e.name);
     if (e.isDirectory()) {
       if (SKIP_DIRS.has(e.name)) continue;
+      const relDir = relative(root, p) || p;
+      if (isIgnored(relDir + '/')) continue;
       walk(p);
     } else if (e.isFile()) {
+      const relFile = relative(root, p) || p;
+      if (isIgnored(relFile)) continue;
       // also flag committed .env files
       if (/^\.env(\..+)?$/.test(e.name) && !/\.example$|\.sample$|\.template$/.test(e.name)) {
         // Heuristic: if it's tracked by git, P0
