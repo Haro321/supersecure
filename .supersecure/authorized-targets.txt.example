@@ -1,0 +1,26 @@
+# supersecure — authorized probe targets
+#
+# Copy this file to .supersecure/authorized-targets.txt before running any
+# live-probe verb (probe, headers, csp, cors, cookies, tls). The skill
+# refuses to probe any origin that isn't listed here.
+#
+# Rules:
+#   1. One origin per line.
+#   2. Each origin must be scheme + host (+ port if non-default).
+#      ✓ https://my-staging.example.com
+#      ✓ https://my-prod.example.com:8443
+#      ✗ https://example.com/api          (no paths)
+#      ✗ https://*.example.com            (no wildcards)
+#      ✗ example.com                      (scheme required)
+#   3. Comments start with `#`.
+#   4. The file must be modified within the last 30 days (mtime is enforced).
+#      Re-confirm authorization at least monthly: `touch .supersecure/authorized-targets.txt`
+#      after re-checking that you still own / are authorized for every origin below.
+#   5. Only http and https are supported.
+#
+# This is a hard safety boundary. Probing systems you don't own — even
+# "passive" probing — can be illegal. If unsure, leave the file empty
+# and route to Burp / ZAP / Nuclei with explicit written authorization.
+
+https://my-staging.example.com
+https://my-prod.example.com
