@@ -1,0 +1,105 @@
+{
+  "task": "Build a Claude Code skill called `supersecure` modeled on pbakaus/impeccable but for website security. Covers source-code review, live-URL probing (passive), threat modeling, and incident triage. Full impeccable-scale: 22 verb commands, 33 reference docs, 14 helper scripts. Lives in this repo; install.sh symlinks skill/ into ~/.claude/skills/supersecure/.",
+  "project_type": "claude-code-skill",
+  "agents": [
+    {
+      "role": "architect",
+      "task": "Establish the foundation: write README.md, SECURITY.md, SECURITY.bans.json, install.sh, skill/SKILL.md (entry point with frontmatter + posture + command table + routing), skill/scripts/command-metadata.json, and 8 workflow reference docs (init, audit, review, harden, triage, threat-model, incident, probe). Publish shared/contracts/{severity.md, rubric.md, ban-list.json, template.md, commands.json} for downstream agents. SKILL.md description is paragraph-length. probe.md gates on probe-auth.mjs.",
+      "ownership": [
+        "README.md",
+        "SECURITY.md",
+        "SECURITY.bans.json",
+        "install.sh",
+        "skill/SKILL.md",
+        "skill/scripts/command-metadata.json",
+        "skill/reference/init.md",
+        "skill/reference/audit.md",
+        "skill/reference/review.md",
+        "skill/reference/harden.md",
+        "skill/reference/triage.md",
+        "skill/reference/threat-model.md",
+        "skill/reference/incident.md",
+        "skill/reference/probe.md",
+        "shared/contracts/**"
+      ],
+      "depends_on": []
+    },
+    {
+      "role": "docs_1",
+      "task": "Write the 8 network + auth reference docs: headers, csp, cors, cookies, tls, auth (with sessions/authz/IDOR/MFA as sections), jwt, oauth. Read shared/contracts/template.md and follow it exactly. Each doc has stack-specific fix snippets for Express, Next.js, Django, Flask, FastAPI, Rails, Spring. Cite SECURITY.md severity ladder by tier name (don't redefine).",
+      "ownership": [
+        "skill/reference/headers.md",
+        "skill/reference/csp.md",
+        "skill/reference/cors.md",
+        "skill/reference/cookies.md",
+        "skill/reference/tls.md",
+        "skill/reference/auth.md",
+        "skill/reference/jwt.md",
+        "skill/reference/oauth.md"
+      ],
+      "depends_on": ["architect"]
+    },
+    {
+      "role": "docs_2",
+      "task": "Write the 17 input/output + crypto + ops + codex + stacks reference docs: xss, csrf, injection (SQL/NoSQL/cmd/template/LDAP + XXE + deserialization), ssrf (with open-redirect section), upload, crypto, secrets, deps, supply-chain, rate-limit, logging, privacy, infra, api, mobile, stacks (quick-refs per stack), codex (≥20 Claude-specific dangerous patterns). Follow shared/contracts/template.md.",
+      "ownership": [
+        "skill/reference/xss.md",
+        "skill/reference/csrf.md",
+        "skill/reference/injection.md",
+        "skill/reference/ssrf.md",
+        "skill/reference/upload.md",
+        "skill/reference/crypto.md",
+        "skill/reference/secrets.md",
+        "skill/reference/deps.md",
+        "skill/reference/supply-chain.md",
+        "skill/reference/rate-limit.md",
+        "skill/reference/logging.md",
+        "skill/reference/privacy.md",
+        "skill/reference/infra.md",
+        "skill/reference/api.md",
+        "skill/reference/mobile.md",
+        "skill/reference/stacks.md",
+        "skill/reference/codex.md"
+      ],
+      "depends_on": ["architect"]
+    },
+    {
+      "role": "backend",
+      "task": "Write 14 Node ESM helper scripts in skill/scripts/: context, stack-detect, secret-scan, headers-check, csp-eval, cors-eval, cookie-check, sri-check, redirect-check, dep-audit, taint-grep, ban-check (compiles patterns from SECURITY.bans.json), probe-auth (load-bearing authorization gate), pin. All scripts emit JSON to stdout, exit 0 on findings, no npm deps, read-only. Plus skill/scripts/README.md and .supersecure/authorized-targets.txt.example.",
+      "ownership": [
+        "skill/scripts/context.mjs",
+        "skill/scripts/stack-detect.mjs",
+        "skill/scripts/secret-scan.mjs",
+        "skill/scripts/headers-check.mjs",
+        "skill/scripts/csp-eval.mjs",
+        "skill/scripts/cors-eval.mjs",
+        "skill/scripts/cookie-check.mjs",
+        "skill/scripts/sri-check.mjs",
+        "skill/scripts/redirect-check.mjs",
+        "skill/scripts/dep-audit.mjs",
+        "skill/scripts/taint-grep.mjs",
+        "skill/scripts/ban-check.mjs",
+        "skill/scripts/probe-auth.mjs",
+        "skill/scripts/pin.mjs",
+        "skill/scripts/README.md",
+        ".supersecure/.gitkeep",
+        ".supersecure/authorized-targets.txt.example"
+      ],
+      "depends_on": ["architect"]
+    },
+    {
+      "role": "qa",
+      "task": "Write 3 sub-agent prompts (code-audit-agent, threat-model-agent, triage-agent), 4 worked examples (express-hardening, nextjs-csp, fastapi-auth, static-site-headers). Then run install.sh, validate SKILL.md frontmatter parses, smoke-test every script, cross-check that every verb in command-metadata.json points to a real reference doc, and cross-check that every SECURITY.bans.json entry is referenced from a reference doc. Report check results; do NOT fix issues yourself — send supercode tell requests to the responsible agent.",
+      "ownership": [
+        "skill/agents/code-audit-agent.md",
+        "skill/agents/threat-model-agent.md",
+        "skill/agents/triage-agent.md",
+        "examples/express-hardening.md",
+        "examples/nextjs-csp.md",
+        "examples/fastapi-auth.md",
+        "examples/static-site-headers.md"
+      ],
+      "depends_on": ["architect", "docs_1", "docs_2", "backend"]
+    }
+  ]
+}
